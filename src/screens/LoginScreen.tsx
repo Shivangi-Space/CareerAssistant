@@ -1,50 +1,53 @@
 import React, { useState } from 'react';
 import { View, TextInput, Button, StyleSheet, Alert } from 'react-native';
 
+const BASE_URL = 'http://10.0.2.2:8080';
+
 const LoginScreen: React.FC = () => {
   const [email, setEmail] = useState<string>('');
   const [password, setPassword] = useState<string>('');
-  const [name, setName] = useState<string>(''); // Added name input
+  const [loading, setLoading] = useState<boolean>(false);
 
   const onLogin = async () => {
-    if (!email || !password || !name) {
-      Alert.alert('Error', 'Please enter name, email, and password');
+    if (!email || !password) {
+      Alert.alert('Error', 'Please enter email and password');
       return;
     }
+
     try {
-      const response = await fetch('http://10.0.2.2:8080/auth/signup', {
+      setLoading(true);
+
+      const response = await fetch(`${BASE_URL}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name }),
+        body: JSON.stringify({ email, password }),
       });
 
+      const data = await response.json();
+
       if (response.ok) {
-        const data = await response.json();
-        Alert.alert('Success', data.message);
+        Alert.alert('Success', data.message || 'Login successful');
+        // Yahan baad me token store + navigation karenge.
       } else {
-        const errorData = await response.json();
-        Alert.alert('Error', errorData.error || 'Signup failed');
+        Alert.alert('Error', data.message || 'Login failed');
       }
     } catch (error) {
-      Alert.alert('Error', 'Network error');
       console.error(error);
+      Alert.alert('Error', 'Network error');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <View style={styles.container}>
       <TextInput
-        placeholder="Name"
-        value={name}
-        onChangeText={setName}
-        style={styles.input}
-      />
-      <TextInput
         placeholder="Email"
         value={email}
         onChangeText={setEmail}
         style={styles.input}
         keyboardType="email-address"
+        autoCapitalize="none"
       />
       <TextInput
         placeholder="Password"
@@ -53,7 +56,7 @@ const LoginScreen: React.FC = () => {
         style={styles.input}
         secureTextEntry
       />
-      <Button title="Sign Up" onPress={onLogin} />
+      <Button title={loading ? 'Logging in...' : 'Login'} onPress={onLogin} />
     </View>
   );
 };
